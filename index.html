@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Melkts World — Аршты</title>
+<style>
+#error{display:none;position:fixed;z-index:5;left:12px;right:12px;top:78px;padding:12px;border-radius:12px;background:#7b1f1f;color:#fff;font-size:13px;line-height:1.4}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9c6a0;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#hud{position:fixed;z-index:2;top:12px;left:12px;right:12px;color:#fff;text-shadow:0 1px 4px #253b28;pointer-events:none}
+#hud strong{font-size:19px}#hud small{display:block;margin-top:4px;font-size:12px}
+#hint{position:fixed;z-index:2;bottom:14px;left:12px;right:12px;text-align:center;color:#fff;background:#17251dcc;border-radius:14px;padding:10px;font-size:12px}
+canvas{display:block}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud"><strong>Melkts World · Аршты</strong><small>Первый прототип: мечеть и главная дорога · только внешний вид</small></div>
+<div id="error">Не удалось загрузить 3D-сцену. Проверь подключение к интернету и обнови страницу.</div>
+<div id="hint">Проводи пальцем, чтобы осмотреть макет. Масштабируй двумя пальцами.</div>
+<script>
+window.addEventListener("error", () => { document.getElementById("error").style.display = "block"; });
+window.addEventListener("unhandledrejection", () => { document.getElementById("error").style.display = "block"; });
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xb9d0b0);
+scene.fog=new THREE.Fog(0xb9d0b0,65,150);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,300);
+camera.position.set(27,23,34);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,2,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;
+controls.minDistance=12;controls.maxDistance=85;
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x66734e,2));
+const sun=new THREE.DirectionalLight(0xfff0d7,2.1);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const cream=mat(0xd8c6a0), trim=mat(0xb79b70), green=mat(0x176b45), green2=mat(0x247d53), dark=mat(0x29352e), glass=mat(0x243b36), stone=mat(0x8c806b), road=mat(0x77766f), line=mat(0xd8d1b9);
+function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function cyl(rt,rb,h,m,x,y,z,n=32){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,n),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function sphere(rx,ry,rz,m,x,y,z){let o=new THREE.Mesh(new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI/2),m);o.scale.set(rx,ry,rz);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+function archWindow(x,y,z,rot=0){
+ const g=new THREE.Group();
+ const shape=new THREE.Shape();shape.moveTo(-.42,0);shape.lineTo(-.42,1.35);shape.absarc(0,1.35,.42,Math.PI,0,true);shape.lineTo(.42,0);shape.closePath();
+ const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),glass);mesh.position.set(0,0,0);g.add(mesh);
+ const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ShapeGeometry(shape)),new THREE.LineBasicMaterial({color:0x9e8968}));g.add(edge);
+ g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);
+}
+// terrain
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat(0x789568));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;ground.receiveShadow=true;scene.add(ground);
+// low hills
+for(let i=0;i<9;i++){let h=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),mat(i%2?0x68845e:0x7e986b));h.scale.set(12+Math.random()*12,3+Math.random()*4,8+Math.random()*9);h.position.set(-55+i*14,1,-42-(i%3)*8);scene.add(h)}
+// road: broad curved village road along front of mosque
+const pts=[new THREE.Vector3(-48,.02,23),new THREE.Vector3(-24,.02,22),new THREE.Vector3(-7,.02,19),new THREE.Vector3(10,.02,14),new THREE.Vector3(25,.02,5),new THREE.Vector3(45,.02,-1)];
+const curve=new THREE.CatmullRomCurve3(pts);
+const roadMesh=new THREE.Mesh(new THREE.TubeGeometry(curve,100,4.2,12,false),road);roadMesh.scale.y=.08;roadMesh.position.y=.02;roadMesh.receiveShadow=true;scene.add(roadMesh);
+// mosque courtyard platform
+box(27,.65,23,stone,0,.25,-1);
+box(25,.35,21,mat(0xc8b99b),0,.72,-1);
+// mosque body, long rectangular hall
+box(20,6,13,cream,0,3.8,-2);
+box(21,.45,14,green,0,6.85,-2);
+box(20.8,.3,13.8,trim,0,1.05,-2);
+// side arcade wings
+box(7,5.2,12,cream,13.4,3.4,-2);
+box(7,.35,13,green,13.4,6.1,-2);
+// arched window shapes on front facade (z front)
+for(let x=-8.3;x<=8.4;x+=2.35)archWindow(x,1.45,4.56,0);
+for(let x=10.8;x<=16.2;x+=2.1)archWindow(x,1.35,4.08,0);
+// green central dome on raised drum
+cyl(3.5,3.5,1.4,cream,0,7.55,-2);
+sphere(3.5,3.1,3.5,green,0,8.25,-2);
+cyl(.12,.12,1.1,trim,0,11.25,-2,12);
+const fin=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,12),trim);fin.position.set(0,12.05,-2);scene.add(fin);
+// minaret beside dome
+cyl(.95,1.25,1.2,trim,-6.3,7.5,-2);
+cyl(.72,.95,9.8,cream,-6.3,12.6,-2);
+cyl(1.15,1.15,.35,trim,-6.3,9.4,-2);
+cyl(.9,.9,.3,trim,-6.3,14.2,-2);
+cyl(.78,.78,1.1,cream,-6.3,14.85,-2);
+sphere(.78,.9,.78,green,-6.3,15.8,-2);
+cyl(.08,.08,.8,trim,-6.3,16.65,-2,12);
+// decorative minaret slit windows
+for(let y of [11.1,13.1,15.0])box(.12,1.1,.04,glass,-6.3,y,-1.03);
+// courtyard perimeter wall and green fence segments
+const fenceMat=mat(0x14633f);
+for(let x=-14;x<=14;x+=2){cyl(.12,.12,1.55,fenceMat,x,1.05,10,10);box(1.9,.12,.12,fenceMat,x,1.6,10)}
+for(let z=-11;z<=10;z+=2){cyl(.12,.12,1.55,fenceMat,-14,1.05,z,10);cyl(.12,.12,1.55,fenceMat,14,1.05,z,10)}
+// open gate facing road
+box(.16,1.7,.16,fenceMat,-2,1.1,10);box(.16,1.7,.16,fenceMat,2,1.1,10);
+// path to gate
+box(7,.08,5,mat(0xc5b99f),0,.83,12.5);
+// trees
+const trunk=mat(0x594532), leaves=[mat(0x315d39),mat(0x3d7042),mat(0x527b43)];
+for(const [x,z,s] of [[-23,-12,1.8],[-22,2,1.4],[23,-15,2],[27,8,1.6],[35,-18,2.2],[-34,18,2.3],[18,25,1.8]]){
+ cyl(.25,.4,2.4,trunk,x,1.1,z,10);
+ let crown=new THREE.Mesh(new THREE.SphereGeometry(s,16,12),leaves[Math.floor(Math.random()*3)]);crown.position.set(x,3.1,z);crown.castShadow=true;scene.add(crown);
+}
+// simple title marker
+const marker=new THREE.Mesh(new THREE.CircleGeometry(1.1,32),mat(0xffffff));marker.rotation.x=-Math.PI/2;marker.position.set(0,.9,0);marker.material.transparent=true;marker.material.opacity=.12;scene.add(marker);
+camera.lookAt(0,2,0);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
